@@ -41,6 +41,36 @@ const EXPORTS: Array<{ mode: ExportMode; label: string; hint: string }> = [
   },
 ];
 
+const NUMERIC_KEYS = [
+  "seed",
+  "ncols",
+  "nrows",
+  "tileRadius",
+  "frame",
+  "frameCorner",
+  "minPieceSize",
+  "maxPieceSize",
+  "panelDiameter",
+] as const;
+
+/** Builds designer params from a query string; unknown/invalid values keep defaults. */
+function paramsFromQuery(search: string): PuzzleParams {
+  const q = new URLSearchParams(search);
+  const p: PuzzleParams = { ...DEFAULT_PARAMS };
+  for (const key of NUMERIC_KEYS) {
+    const v = Number(q.get(key));
+    if (q.has(key) && Number.isFinite(v)) p[key] = v;
+  }
+  // pieceWidth (one tile/bump, mm) = 2 × tileRadius, same alias as the API.
+  const pw = Number(q.get("pieceWidth"));
+  if (q.has("pieceWidth") && Number.isFinite(pw) && pw > 0) p.tileRadius = pw / 2;
+  const shape = q.get("shape");
+  if (shape === "CIRCULAR" || shape === "OCTAGONAL" || shape === "SQUARE") p.shape = shape;
+  const panel = q.get("panelShape");
+  if (panel === "SQUARE" || panel === "CIRCLE") p.panelShape = panel;
+  return p;
+}
+
 export default function DesignerPage() {
   const [params, setParams] = useState<PuzzleParams>(DEFAULT_PARAMS);
   const [genParams, setGenParams] = useState<PuzzleParams>(DEFAULT_PARAMS);
@@ -74,7 +104,11 @@ export default function DesignerPage() {
   }, []);
 
   useEffect(() => {
-    generate(DEFAULT_PARAMS);
+    // Deep link (e.g. the QR code engraved on a puzzle's bottom panel):
+    // /designer?seed=2468&ncols=19&nrows=19&pieceWidth=12&frame=9&...
+    const initial = paramsFromQuery(window.location.search);
+    setParams(initial);
+    generate(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
