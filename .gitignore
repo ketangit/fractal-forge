@@ -7,3 +7,5 @@ target/
 next-env.d.ts
 .claude/
 graphify-out/
+laser-output/
+Claude outputs/
